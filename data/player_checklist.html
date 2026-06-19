@@ -1,0 +1,222 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>2025 Brixton DGPT - Player Checklist v2</title>
+<style>
+  @page { size: letter; margin: 0.35in 0.4in 0.35in 0.4in; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; background: #fff; color: #000; }
+  body { font-family: "Helvetica", "Arial", sans-serif; font-size: 8pt; line-height: 1.2; }
+
+  .cover { page-break-after: always; break-after: page; padding: 0.5in 0; }
+  .cover h1 { font-size: 28pt; margin: 0; }
+  .cover .sub { font-size: 12pt; margin: 4pt 0 14pt; color: #444; }
+  .cover p { font-size: 9pt; max-width: 6in; }
+  .cover .notes-section { font-size: 8pt; margin-top: 12pt; }
+  .cover .notes-section h3 { font-size: 9pt; margin: 0 0 4pt; }
+  .cover .notes-section ul { margin: 0 0 8pt; padding-left: 16pt; }
+  .cover .notes-section li { break-inside: avoid; }
+
+  .players { column-count: 2; column-gap: 14pt; column-fill: auto; }
+  .player { break-inside: avoid-column; page-break-inside: avoid; margin-bottom: 5pt; }
+  .player h2 { font-size: 10pt; margin: 0 0 1pt; text-transform: uppercase;
+    letter-spacing: 0.03em; border-bottom: 0.7pt solid #000; padding-bottom: 1pt; }
+  .player .count { font-size: 7pt; font-weight: normal; color: #666; letter-spacing: 0;
+    text-transform: none; }
+
+  .cards { display: block; }
+  .card-row { display: flex; flex-wrap: wrap; align-items: baseline;
+    padding: 1.4pt 0; border-bottom: 0.3pt dotted #bbb; font-size: 7.5pt; }
+  .card-row.uncertain { font-style: italic; background: #f7f7f7; }
+  .card-row .label { flex: 0 0 100pt; padding-right: 4pt; font-weight: 600; line-height: 1.15; }
+  .card-row .label .num { color: #777; font-weight: normal; font-variant-numeric: tabular-nums; }
+  .card-row .annotation { display: block; font-style: italic; font-weight: normal;
+    color: #666; font-size: 6.5pt; line-height: 1.1; margin-top: 0.5pt; }
+  .card-row .uncertain-annotation { color: #444; font-weight: 600; font-style: italic; }
+  .card-row .boxes { display: flex; flex-wrap: wrap; gap: 2pt 6pt; flex: 1 1 auto;
+    padding-top: 0.5pt; }
+  .box-group { display: inline-flex; align-items: center; gap: 2pt; white-space: nowrap;
+    font-size: 6.8pt; line-height: 1; }
+  .box-group .sq { width: 8pt; height: 8pt; border: 0.7pt solid #000; display: inline-block;
+    flex-shrink: 0; }
+  .box-group .run { color: #777; }
+  .box-group.xl { background: #f0f0f0; padding: 0 2pt; border-radius: 1pt; }
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script src="data.js"></script>
+<script>
+// Minor safety-net aliasing; the source data is already normalized in v2.
+const NAME_ALIASES = {};
+
+function canonical(name) {
+  const trimmed = name.trim();
+  return NAME_ALIASES[trimmed] || trimmed;
+}
+
+function el(tag, cls, text) {
+  const e = document.createElement(tag);
+  if (cls) e.className = cls;
+  if (text != null) e.textContent = text;
+  return e;
+}
+
+function extractCards(subsets) {
+  const players = new Map();
+
+  subsets.forEach(subset => {
+    const parallels = [];
+    if (!subset.noBaseColumn) parallels.push({ name: "Base", run: subset.totalRun || "" });
+    subset.parallels.forEach(p => parallels.push(p));
+
+    subset.subjects.forEach(s => {
+      const num = s[0];
+      const nameField = s[1];
+      const opts = s[2] || {};
+      if (!nameField) return;
+
+      // Specialty: themed cards. If the entry has a playerHint, associate with
+      // that player using the card title as an annotation. If no hint, skip.
+      if (subset.name === "Specialty") {
+        if (!opts.playerHint) return;
+        const player = canonical(opts.playerHint);
+        if (!players.has(player)) players.set(player, []);
+        players.get(player).push({
+          subset: subset.name,
+          number: num,
+          parallels: parallels,
+          partners: [],
+          specialtyTitle: nameField
+        });
+        return;
+      }
+
+      const names = nameField.split("/").map(x => x.trim()).filter(Boolean).map(canonical);
+      const isUncertain = opts.uncertain === true;
+
+      names.forEach((name, i) => {
+        if (!players.has(name)) players.set(name, []);
+        const others = names.filter((_, j) => j !== i);
+        players.get(name).push({
+          subset: subset.name,
+          number: num,
+          parallels: parallels,
+          partners: isUncertain ? [] : others,
+          uncertain: isUncertain,
+          uncertainAlternative: isUncertain ? others.join(", ") : null
+        });
+      });
+    });
+  });
+
+  return players;
+}
+
+function sortByFirstName(a, b) {
+  return a.localeCompare(b, "en", { sensitivity: "base" });
+}
+
+function renderCover(playerCount, cardCount) {
+  const wrap = el("div", "cover");
+  wrap.appendChild(el("h1", null, "2025 Brixton DGPT"));
+  wrap.appendChild(el("div", "sub", "Player Checklist - v2"));
+
+  const p1 = el("p");
+  p1.textContent =
+    "Every card in the 2025 Brixton DGPT release, organized by player. Each row is one card the " +
+    "player appears on, with a checkbox per parallel. The base print run is shown after \"Base\"; each " +
+    "parallel shows its print run after its name. Players are listed alphabetically by first name.";
+  wrap.appendChild(p1);
+
+  const p2 = el("p");
+  p2.style.marginTop = "8pt";
+  p2.textContent =
+    playerCount + " unique players across " + cardCount + " card entries " +
+    "(pair and trio cards appear under each named player).";
+  wrap.appendChild(p2);
+
+  const notes = el("div", "notes-section");
+
+  notes.appendChild(el("h3", null, "Notes for v2"));
+  const ul1 = el("ul");
+  [
+    "Base set: 188 numbered slots (down from 191 in the source setography). Three subjects don't exist as actual cards and are removed from Base + parallels: Katarina Bjorkas, Jordan Lynds, Morgan Lynds. They still appear under their other subsets here (Rookie Showcase, etc).",
+    "Specialty: \"Ohnstoppable\" associated with Ohn Scoggins. \"Arrival\" has no named player and is omitted from this checklist (see subset PDF).",
+    "Base XL parallel (/55) is only available in XL Packs."
+  ].forEach(t => ul1.appendChild(el("li", null, t)));
+  notes.appendChild(ul1);
+
+  wrap.appendChild(notes);
+
+  return wrap;
+}
+
+function renderPlayer(name, cards) {
+  const wrap = el("div", "player");
+  const h = el("h2", null, name);
+  const count = el("span", "count",
+    "  (" + cards.length + " card" + (cards.length === 1 ? "" : "s") + ")");
+  h.appendChild(count);
+  wrap.appendChild(h);
+
+  const cardsWrap = el("div", "cards");
+  cards.forEach(c => {
+    const row = el("div", "card-row" + (c.uncertain ? " uncertain" : ""));
+
+    const label = el("div", "label");
+    label.appendChild(el("span", "label-text", c.subset));
+    if (c.number != null) label.appendChild(el("span", "num", "  #" + c.number));
+
+    if (c.specialtyTitle) {
+      label.appendChild(el("span", "annotation", "“" + c.specialtyTitle + "”"));
+    }
+    if (c.partners && c.partners.length) {
+      label.appendChild(el("span", "annotation", "w/ " + c.partners.join(", ")));
+    }
+    if (c.uncertain) {
+      label.appendChild(el("span", "annotation uncertain-annotation",
+        "or " + c.uncertainAlternative + " - one is missing"));
+    }
+    row.appendChild(label);
+
+    const boxes = el("div", "boxes");
+    c.parallels.forEach(p => {
+      const isXL = p.name === "XL";
+      const g = el("span", "box-group" + (isXL ? " xl" : ""));
+      g.appendChild(el("span", "sq"));
+      g.appendChild(document.createTextNode(" " + p.name));
+      if (p.run) {
+        g.appendChild(document.createTextNode(" "));
+        g.appendChild(el("span", "run", p.run));
+      }
+      boxes.appendChild(g);
+    });
+    row.appendChild(boxes);
+
+    cardsWrap.appendChild(row);
+  });
+  wrap.appendChild(cardsWrap);
+
+  return wrap;
+}
+
+function render() {
+  const root = document.getElementById("root");
+  const players = extractCards(window.SUBSETS);
+  const names = Array.from(players.keys()).sort(sortByFirstName);
+  const totalCards = names.reduce((sum, n) => sum + players.get(n).length, 0);
+
+  root.appendChild(renderCover(names.length, totalCards));
+
+  const playersWrap = el("div", "players");
+  names.forEach(name => {
+    playersWrap.appendChild(renderPlayer(name, players.get(name)));
+  });
+  root.appendChild(playersWrap);
+}
+render();
+</script>
+</body>
+</html>

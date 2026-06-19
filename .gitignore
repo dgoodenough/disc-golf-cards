@@ -1,0 +1,18 @@
+# OS / editor junk
+Thumbs.db
+.DS_Store
+desktop.ini
+
+# Office lock files, backups, temp
+~$*
+*.bak
+*.tmp
+
+# Node tooling (if added later)
+node_modules/
+
+# --- Personal collection (what *you* own) ---
+# These files list your own card inventory, not the public checklist.
+# Excluded from the public repo by default. Delete these two lines to publish them.
+sources/Disc Golf Cards.xlsx
+sources/dgcards_mycards.csv

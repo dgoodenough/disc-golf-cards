@@ -1,0 +1,299 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Player Card Collection</title>
+<style>
+  @page { size: letter; margin: 0.3in 0.35in 0.3in 0.35in; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; background: #fff; color: #000; }
+  body { font-family: "Helvetica", "Arial", sans-serif; font-size: 7.5pt; line-height: 1.15; }
+
+  /* Cover — compact, no longer a full page */
+  .cover { padding: 0 0 6pt 0; border-bottom: 1.5pt solid #000; margin-bottom: 6pt; }
+  .cover h1 { font-size: 22pt; margin: 0; letter-spacing: 0.02em; }
+  .cover .sub { font-size: 9pt; margin: 1pt 0 4pt; color: #555; }
+  .cover .summary { font-size: 8pt; }
+  .cover .summary table { border-collapse: collapse; font-size: 7pt; margin-top: 2pt; }
+  .cover .summary td { padding: 0pt 8pt 0pt 0; vertical-align: top; }
+  .cover .summary th { font-size: 6.5pt; text-align: left; color: #444;
+    text-transform: uppercase; letter-spacing: 0.03em; padding: 0 8pt 1pt 0;
+    border-bottom: 0.5pt solid #888; }
+  .cover .note { font-size: 7pt; color: #666; margin-top: 3pt; font-style: italic; }
+
+  /* Year section: flows naturally across pages */
+  h2.year-h { font-size: 12pt; margin: 8pt 0 2pt; border-bottom: 0.7pt solid #000;
+    letter-spacing: 0.03em; text-transform: uppercase; padding-bottom: 1pt;
+    break-after: avoid; }
+  h2.year-h .count { font-size: 8pt; font-weight: normal; color: #666;
+    letter-spacing: 0; text-transform: none; }
+
+  h3.product-h { font-size: 8.5pt; margin: 3pt 0 1pt; letter-spacing: 0.02em;
+    text-transform: uppercase; color: #111; background: #eee;
+    padding: 1pt 4pt; border-left: 2pt solid #000; break-after: avoid; }
+  h3.product-h .brand { float: right; font-size: 6.5pt; font-weight: normal;
+    color: #666; letter-spacing: 0; text-transform: none; padding-top: 1pt; }
+  h3.product-h .count { font-size: 6.5pt; font-weight: normal; color: #666;
+    letter-spacing: 0; text-transform: none; }
+
+  /* The big space-saver: cards flow in 2 columns */
+  .cards { column-count: 2; column-gap: 12pt; column-fill: balance;
+    margin-bottom: 2pt; }
+  .card-row { display: flex; align-items: baseline; padding: 0.8pt 0;
+    border-bottom: 0.25pt dotted #ccc; break-inside: avoid; font-size: 7.2pt;
+    line-height: 1.15; }
+  .card-row.multi { background: #f7f7f7; }
+  .card-row .box { width: 12pt; flex-shrink: 0; }
+  .card-row .sq { width: 8pt; height: 8pt; border: 0.6pt solid #000;
+    display: inline-block; vertical-align: middle; }
+  .card-row .cardnum { width: 22pt; flex-shrink: 0;
+    font-variant-numeric: tabular-nums; color: #666; font-size: 6.8pt;
+    padding-right: 3pt; text-align: right; }
+  .card-row .text { flex: 1; min-width: 0; overflow: hidden;
+    white-space: nowrap; text-overflow: ellipsis; }
+  .card-row .subset { font-weight: 600; }
+  .card-row .parallel { color: #333; font-style: italic; }
+  .card-row .run { color: #777; font-size: 6.8pt;
+    font-variant-numeric: tabular-nums; }
+  .card-row .partners { color: #555; font-size: 6.5pt; font-style: italic; }
+
+  /* Compact dot separators between fields */
+  .card-row .sep { color: #aaa; padding: 0 2pt; }
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script>
+const TARGET_PLAYER = "Silva Saarinen";
+
+function parseCSV(text){
+  const rows=[]; let row=[]; let cell=""; let inQ=false;
+  for(let i=0;i<text.length;i++){
+    const c=text[i];
+    if(inQ){
+      if(c==="\"" && text[i+1]==="\""){cell+="\"";i++;}
+      else if(c==="\""){inQ=false;}
+      else cell+=c;
+    } else {
+      if(c==="\"") inQ=true;
+      else if(c===","){row.push(cell);cell="";}
+      else if(c==="\n"){row.push(cell);rows.push(row);row=[];cell="";}
+      else if(c!=="\r") cell+=c;
+    }
+  }
+  if(cell.length||row.length){row.push(cell);rows.push(row);}
+  return rows;
+}
+function el(tag, cls, text) {
+  const e = document.createElement(tag);
+  if (cls) e.className = cls;
+  if (text != null) e.textContent = text;
+  return e;
+}
+
+function productFamily(year, brand, setFullName) {
+  if (brand === "Brixton") {
+    const idx = setFullName.indexOf(" - ");
+    if (idx > 0) return setFullName.substring(0, idx);
+    return setFullName;
+  }
+  const stripPatterns = [
+    / (Red|Blue|Green|Pink|Purple|Orange|Black|Gold|Silver|Bronze|Yellow|Magenta|Cyan)$/,
+    / (Spectrum|Refractor|Holo|Mini|Glossy|Framed.*|Auto.*|Memorabilia.*|Relic.*)$/,
+    / Printing Plates .*$/,
+    / Award Winners .*$/,
+    / Moments of Greatness .*$/,
+    / DGPT Shield .*$/,
+    / Rainbow .*$/,
+    / Series [0-9]+$/
+  ];
+  let name = setFullName;
+  for (let pass = 0; pass < 4; pass++) {
+    let changed = false;
+    for (const p of stripPatterns) {
+      const nx = name.replace(p, "");
+      if (nx !== name) { name = nx; changed = true; }
+    }
+    if (!changed) break;
+  }
+  return name;
+}
+function parallelName(brand, setFullName, subOrPar, family) {
+  if (brand === "Brixton") return subOrPar || "Base";
+  if (setFullName === family) return "Base";
+  return setFullName.substring(family.length).trim();
+}
+function subsetName(brand, setFullName) {
+  if (brand === "Brixton") {
+    const idx = setFullName.indexOf(" - ");
+    if (idx > 0) return setFullName.substring(idx + 3);
+    return "";
+  }
+  return "";
+}
+
+(async () => {
+  const r = await fetch("../output/master_cards.csv");
+  const text = await r.text();
+  const rows = parseCSV(text);
+  const h = rows[0];
+  const I = name => h.indexOf(name);
+
+  const target = TARGET_PLAYER.toLowerCase();
+  const matches = [];
+  for (let i = 1; i < rows.length; i++) {
+    const r = rows[i];
+    const player = (r[I("player_name")] || "").toLowerCase();
+    const partners = (r[I("partners")] || "").toLowerCase();
+    if (player.indexOf(target) >= 0 || partners.indexOf(target) >= 0) {
+      const year = r[I("year")];
+      const brand = r[I("brand")];
+      const setFull = r[I("set_full_name")];
+      const subOrPar = r[I("subset_or_parallel")];
+      const cardNum = r[I("card_number")];
+      const printRun = r[I("print_run")];
+      const auto = r[I("autograph")];
+      const otherPlayer = r[I("player_name")];
+      const otherPartners = r[I("partners")];
+      const family = productFamily(year, brand, setFull);
+      matches.push({
+        year, brand, setFull, family,
+        subset: subsetName(brand, setFull),
+        parallel: parallelName(brand, setFull, subOrPar, family),
+        cardNum, printRun, auto,
+        primaryPlayer: otherPlayer,
+        partners: otherPartners,
+        isPartnerCard: player.indexOf(target) < 0
+      });
+    }
+  }
+
+  const byYear = new Map();
+  for (const m of matches) {
+    if (!byYear.has(m.year)) byYear.set(m.year, new Map());
+    const yMap = byYear.get(m.year);
+    if (!yMap.has(m.family)) yMap.set(m.family, { brand: m.brand, items: [] });
+    yMap.get(m.family).items.push(m);
+  }
+  const yearsDesc = Array.from(byYear.keys()).sort().reverse();
+
+  // ---- Cover (compact, in-flow header) ----
+  const root = document.getElementById("root");
+  const cover = el("div", "cover");
+  cover.appendChild(el("h1", null, TARGET_PLAYER));
+  cover.appendChild(el("div", "sub", "Card Collection Checklist — " +
+    matches.length + " variants across " + yearsDesc.length + " years"));
+
+  const summary = el("div", "summary");
+  const tbl = document.createElement("table");
+  const trHead = document.createElement("tr");
+  ["Year", "Cards", "Top product"].forEach(h => {
+    const th = document.createElement("th");
+    th.textContent = h;
+    trHead.appendChild(th);
+  });
+  tbl.appendChild(trHead);
+  for (const y of yearsDesc) {
+    const yMap = byYear.get(y);
+    const total = Array.from(yMap.values()).reduce((s, f) => s + f.items.length, 0);
+    const topFamily = Array.from(yMap.entries())
+      .sort((a, b) => b[1].items.length - a[1].items.length)[0];
+    const tr = document.createElement("tr");
+    [y, total, topFamily[0] + " (" + topFamily[1].items.length + ")"].forEach(c => {
+      const td = document.createElement("td");
+      td.textContent = c;
+      tr.appendChild(td);
+    });
+    tbl.appendChild(tr);
+  }
+  summary.appendChild(tbl);
+  const note = el("div", "note",
+    "Each row is one card variant. Multi-player cards are lightly shaded and " +
+    "include a \"w/ …\" tag listing the other players.");
+  summary.appendChild(note);
+  cover.appendChild(summary);
+  root.appendChild(cover);
+
+  // ---- Body ----
+  for (const y of yearsDesc) {
+    const yMap = byYear.get(y);
+    const yTotal = Array.from(yMap.values()).reduce((s, f) => s + f.items.length, 0);
+    const h2 = el("h2", "year-h", y);
+    const count = el("span", "count", "  (" + yTotal + " cards)");
+    h2.appendChild(count);
+    root.appendChild(h2);
+
+    const families = Array.from(yMap.entries())
+      .sort((a, b) => b[1].items.length - a[1].items.length);
+    for (const [family, fdata] of families) {
+      const h3 = el("h3", "product-h");
+      h3.appendChild(document.createTextNode(family));
+      const cnt = el("span", "count", "  (" + fdata.items.length + ")");
+      h3.appendChild(cnt);
+      const brand = el("span", "brand", fdata.brand);
+      h3.appendChild(brand);
+      root.appendChild(h3);
+
+      fdata.items.sort((a, b) => {
+        const cs = (a.subset || "").localeCompare(b.subset || "");
+        if (cs !== 0) return cs;
+        const an = parseInt(a.cardNum, 10);
+        const bn = parseInt(b.cardNum, 10);
+        if (!isNaN(an) && !isNaN(bn)) return an - bn;
+        return String(a.cardNum).localeCompare(String(b.cardNum));
+      });
+
+      // Cards in a 2-column multicol container
+      const cards = el("div", "cards");
+      for (const m of fdata.items) {
+        const row = el("div", "card-row" + ((m.isPartnerCard || m.partners) ? " multi" : ""));
+        const box = el("span", "box");
+        box.appendChild(el("span", "sq"));
+        row.appendChild(box);
+        row.appendChild(el("span", "cardnum", m.cardNum || ""));
+
+        const text = el("span", "text");
+        // Build the row text intelligently:
+        //  - subset (when set has subsets, Brixton only)
+        //  - parallel name (always)
+        //  - print run
+        //  - partners (if multi)
+        const parts = [];
+        if (m.subset) parts.push("<span class='subset'>" + escape(m.subset) + "</span>");
+        if (m.parallel && m.parallel !== "Base" || (!m.subset && m.parallel === "Base")) {
+          parts.push("<span class='parallel'>" + escape(m.parallel) + "</span>");
+        } else if (m.parallel === "Base" && m.subset) {
+          parts.push("<span class='parallel'>Base</span>");
+        }
+        if (m.printRun) {
+          parts.push("<span class='run'>" + escape(m.printRun) + "</span>");
+        } else if (m.auto) {
+          parts.push("<span class='run'>auto</span>");
+        }
+        if (m.isPartnerCard) {
+          let others = m.primaryPlayer;
+          if (m.partners) {
+            const p2 = m.partners.split(/,\s*/).filter(x =>
+              x.toLowerCase().indexOf(target) < 0).join(", ");
+            if (p2) others += ", " + p2;
+          }
+          parts.push("<span class='partners'>w/ " + escape(others) + "</span>");
+        } else if (m.partners) {
+          parts.push("<span class='partners'>w/ " + escape(m.partners) + "</span>");
+        }
+        text.innerHTML = parts.join("<span class='sep'>·</span>");
+        row.appendChild(text);
+
+        cards.appendChild(row);
+      }
+      root.appendChild(cards);
+    }
+  }
+
+  function escape(s) {
+    return String(s || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  }
+})();
+</script>
+</body>
+</html>
