@@ -1,99 +1,29 @@
-# Brixton Disc Golf — Checklists & Master Card DB
+# Disc Golf Card Master Checklist
 
-A toolkit and dataset for tracking every disc golf trading card in existence,
-with deep coverage of Brixton Disc Golf releases (2022–2026) and broad coverage
-of every other disc golf card manufacturer (Star DISCards 1993 onward, Topps,
-Leaf, Pop Century, Sportkings, Pro Set, DGPT, Sockibomb/Rebel, etc.).
+A dataset for tracking every disc golf trading card in existence, from every manufacturer
+(Star DISCards 1993 onward, Topps, Leaf, Pop Century, Sportkings, Pro Set, DGPT, Sockibomb/Rebel, etc.),
+with deep coverage of Brixton Disc Golf releases (2022–2026).
 
-## Directory layout
+**[`output/master_cards.csv`](output/master_cards.csv) is the master list: 17,847 card variants, 1993 to 2026.**
+There's no live site; download the CSV or the PDFs.
 
-```
-disc-golf-cards/
-├── README.md                         ← this file
-│
-├── data/                             ← generators + the JS data the generators load
-│   ├── checklist.html                  generator: subset-by-subset checklist PDF
-│   ├── player_checklist.html           generator: player-by-player Brixton DGPT PDF
-│   ├── player_card_checklist.html      generator: all-time player collection PDF
-│   │                                   (set TARGET_PLAYER at top, loads master_cards.csv)
-│   ├── data.js                         2025 Brixton DGPT full subject lists
-│   ├── all_sets_data.js                Subject lists for 2022 Golden Era,
-│   │                                   2023 Brixton DG, 2025 Parallel Universe,
-│   │                                   2025 Titanium, 2026 DGPT Slabs (~2,000 names)
-│   ├── brixton_sets_db.js              Catalog of 11 Brixton sets (top-level
-│   │                                   metadata, subsets, parallels, print runs)
-│   └── external_parallel_mappings.js   Maps DGPT/etc "parallel set names" in the
-│                                       master xlsx back to their base set so
-│                                       master_cards.csv tags is_parallel correctly
-│
-├── sources/                          ← original source files + extracted CSVs
-│   ├── DISC GOLF CARD MASTER CHECKLIST - Version 11-12-24.xlsx
-│   │                                   User-provided master checklist (Nov 2024).
-│   │                                   Per-card listing for every disc golf set
-│   │                                   ever made through 2024 (~7,680 rows).
-│   ├── Disc Golf Cards.xlsx            User-provided personal collection tracker.
-│   ├── master_cards_by_set.csv         ← extracted from xlsx, sheet "Cards by Set"
-│   ├── master_cards_by_player.csv      ← extracted, "Cards by Player"
-│   ├── dgcards_mycards.csv             ← extracted from Disc Golf Cards.xlsx
-│   └── dgcards_set_lookup.csv          ← extracted, "Set Lookup" (411 sets, 1993-2022)
-│
-├── sets/                             ← Brixton checklist images, organized by set
-│   ├── 2022_golden_era/                11 PNGs scraped from setography page
-│   ├── 2023_brixton_dg/                11 PNGs
-│   ├── 2025_brixton_dgpt/              13 checklist PNGs + 2 odds charts
-│   ├── 2025_parallel_universe/         1 PNG
-│   ├── 2025_titanium/                  14 PNGs
-│   └── 2026_slabs/                     24 PNGs (cross-product slab ledger)
-│
-└── output/                           ← generated files (regenerated from data/)
-    ├── 2025_brixton_dgpt_checklist.pdf       13-page Brixton DGPT checklist
-    ├── 2025_brixton_dgpt_player_checklist.pdf  22-page player-organized checklist
-    ├── <player>_collection.pdf           per-player all-time PDFs (e.g.
-    │                                     calvin_heimburg_collection.pdf,
-    │                                     silva_saarinen_collection.pdf)
-    ├── brixton_sets.csv                  Catalog of 11 Brixton sets, 1 row per
-    │                                     subset (89 subsets total)
-    ├── brixton_cards.csv                 Every Brixton card variant: 13,760 rows
-    │                                     (real names for 5 of 6 sets)
-    └── master_cards.csv                  ★ THE MASTER LIST ★ — 17,847 rows
-                                          merging Brixton data + every other
-                                          disc golf card from the master xlsx
-                                          (11,109 rows tagged is_parallel=TRUE)
-```
+## What it does
 
-## The master list (`output/master_cards.csv`)
-
-One row per **unique card variant** across every disc golf set in our data.
-16,838 rows, ~2.5 MB. Columns:
-
-| column | description |
-|---|---|
-| `year` | release year |
-| `brand` | Brixton, DGPT, Topps, Leaf, Pop Century, Sportkings, Pro Set, Star DISCards, Sockibomb/Rebel, PDGA, Texas States, Disney, Other |
-| `set_full_name` | full set name including any parallel suffix |
-| `subset_or_parallel` | "Base" for the standard card, or parallel name (only populated for Brixton rows from `brixton_cards.csv`) |
-| `card_number` | the card # on the actual card |
-| `player_name` | primary player |
-| `partners` | additional players on multi-player cards (comma-separated) |
-| `multi_player` | TRUE if the card features 2+ players |
-| `print_run` | e.g. `/195` (Brixton rows only) |
-| `autograph` | autograph code from master xlsx |
-| `is_parallel` | TRUE/FALSE (Brixton rows only) |
-| `source` | `brixton_cards.csv` or `master_cards_by_set.csv` |
-| `card_id` | stable-ish slug for the card |
-| `release_name` | year-agnostic product line that rolls many `set_full_name` values up to a single browse-tab entry (see "Release rollups" below) |
-| `pack_odds` | pull rate for inserts when exact print run is unknown (e.g. `1:24` = one per 24 packs). Populated for DGPT 2019/2022/2023/2024 from published rates (see `scripts/add_pack_odds*.mjs` for sources). 2020/2021 have no published odds. A `~` prefix on `print_run` (e.g. `~/960`, 2024 DGPT base) marks a derived estimate, not a published number. |
-
-### Breakdown
+- **One row per card variant** across every disc golf set in the data, including parallels
+  (11,198 rows are tagged as one).
+- **Every Brixton set, broken down.** 11 sets, 90 subsets and 13,760 card variants. Six of the sets are
+  transcribed from Brixton's own checklists; the other five come from the source checklist below.
+- **Printable checklists.** Three HTML generators make PDFs: by subset, by player, or every card
+  of one player. Samples are in `output/`.
 
 | brand | cards |
-|---|---|
-| Brixton | 13,754 |
+|---|---:|
+| Brixton | 14,763 |
 | DGPT (Disc Golf Pro Tour) | 1,874 |
-| Sockibomb/Rebel (Ricky Wysocki) | 354 |
+| Sockibomb/Rebel (Ricky Wysocki and others) | 354 |
 | Leaf | 323 |
 | Other | 147 |
-| Star DISCards (1993-1996) | 124 |
+| Star DISCards (1993 onward) | 124 |
 | Topps | 76 |
 | Texas States | 56 |
 | PDGA | 56 |
@@ -101,35 +31,91 @@ One row per **unique card variant** across every disc golf set in our data.
 | Pop Century | 25 |
 | Sportkings | 15 |
 
-Coverage: **1993 → 2026**. 5 sets in the 1990s (Star DISCards), 0 sets 1997-2005, then ramping up dramatically from 2010 onward with the legacy TCG era (Topps, Leaf), 2016+ DGPT cards, and 2022+ Brixton dominating.
+The 1990s have only Star DISCards. After that there's nothing until two sets of playing cards in 2006.
+Leaf, Topps and DGPT follow from 2010 on, and Brixton dominates from 2022.
+
+## What's in the repo
+
+| Path | What it is |
+|---|---|
+| `output/master_cards.csv` | **The master list.** Brixton data plus every other card in the source checklist |
+| `output/brixton_cards.csv` | Every Brixton card variant: 13,760 rows |
+| `output/brixton_sets.csv` | The 11 Brixton sets, one row per subset (90) |
+| `output/release_lookup.csv` | Each `set_full_name` and its `release_name` (see [Release rollups](#release-rollups-release_name)) |
+| `output/2025_brixton_dgpt_checklist.pdf` | 13-page Brixton DGPT checklist |
+| `output/2025_brixton_dgpt_player_checklist.pdf` | 22-page version, organized by player |
+| `output/calvin_heimburg_collection.pdf`, `output/silva_saarinen_collection.pdf` | Sample player collections |
+| `data/checklist.html`, `data/player_checklist.html` | Generators for the two Brixton DGPT PDFs; both load `data/data.js` |
+| `data/player_card_checklist.html` | Generator for one player's all-time collection; loads `output/master_cards.csv` |
+| `data/data.js` | 2025 Brixton DGPT full subject lists |
+| `data/all_sets_data.js` | Subject lists for 2022 Golden Era, 2023 Brixton DG, 2025 Parallel Universe, 2025 Titanium and 2026 DGPT Slabs (1,965 names) |
+| `data/brixton_sets_db.js` | Catalog of the 11 Brixton sets: metadata, subsets, parallels, print runs |
+| `data/external_parallel_mappings.js` | Maps parallel set names in the source checklist back to their base set, for `is_parallel` |
+| `data/release_name_rules.sql` | The release rollup rules |
+| `scripts/` | Two Node scripts that added the `pack_odds` column |
+| `sources/DISC GOLF CARD MASTER CHECKLIST - Version 11-12-24.xlsx` | The source checklist for everything but Brixton's newer sets (Nov 2024) |
+| `sources/master_cards_by_set.csv`, `sources/master_cards_by_player.csv` | Extracted from that workbook; the first has 7,680 rows, one per card |
+| `sources/dgcards_set_lookup.csv` | 411 sets, 1993-2022 |
+| `sources/slabs_pdf_text.txt` | Text extracted from the 2026 Slabs PDF |
+| `sets/` | Brixton's checklist images and odds charts, one folder per set |
+
+## The master list (`output/master_cards.csv`)
+
+One row per **unique card variant**. 17,847 rows, about 3 MB. Columns:
+
+| column | description |
+|---|---|
+| `year` | release year |
+| `brand` | Brixton, DGPT, Topps, Leaf, Pop Century, Sportkings, Pro Set, Star DISCards, Sockibomb/Rebel, PDGA, Texas States, Other |
+| `set_full_name` | full set name including any parallel suffix |
+| `subset_or_parallel` | "Base" for the standard card, or parallel name (Brixton rows from `brixton_cards.csv`, plus DGPT parallels) |
+| `card_number` | the card # on the actual card |
+| `player_name` | primary player |
+| `partners` | additional players on multi-player cards (comma-separated) |
+| `multi_player` | TRUE if the card features 2+ players |
+| `print_run` | e.g. `/195` (most Brixton rows, and 922 DGPT rows) |
+| `autograph` | autograph code from master xlsx |
+| `is_parallel` | TRUE/FALSE for rows from `brixton_cards.csv`; TRUE for DGPT parallels; blank otherwise |
+| `source` | `brixton_cards.csv` or `master_cards_by_set.csv` |
+| `card_id` | stable-ish slug for the card |
+| `release_name` | year-agnostic product line that rolls many `set_full_name` values up to a single entry (see "Release rollups" below) |
+| `pack_odds` | pull rate for inserts when exact print run is unknown (e.g. `1:24` = one per 24 packs). Populated for DGPT 2019/2022/2023/2024 from published rates (see `scripts/add_pack_odds*.mjs` for sources). 2020/2021 have no published odds. A `~` prefix on `print_run` (e.g. `~/960`, 2024 DGPT base) marks a derived estimate, not a published number. |
+
+### Useful filters
+
+```bash
+# How many cards of a specific brand?
+awk -F',' 'NR>1 && $2=="Brixton"' output/master_cards.csv | wc -l
+
+# Cards that list Paul McBeth (misses some multi-player cards):
+grep -i ',Paul McBeth,' output/master_cards.csv | wc -l    # 342
+
+# Just the 2025 Brixton DGPT Base parallels of subject #148 (Paige Pierce):
+grep ',2025-brixton-dgpt::base::148::' output/master_cards.csv
+
+# All cards from a specific set:
+awk -F',' '$3=="2025 Brixton DGPT - Base"' output/master_cards.csv
+```
+
+For anything finer, use a real CSV reader: some fields contain commas, which `awk -F','` splits.
 
 ## Release rollups (`release_name`)
 
-The master xlsx tracks every parallel and printing-plate as its own
+The source checklist tracks every parallel and printing-plate as its own
 `set_full_name`, which means 595 distinct values for what a collector would
-think of as roughly 47 product lines. The `release_name` column is a
-year-agnostic rollup that lets the mobile app's Browse tab list ~76
+think of as 47 product lines. The `release_name` column is a
+year-agnostic rollup, so a list of releases by year has 77
 `(year, release_name)` entries instead of 595.
 
-The mapping is implemented as a CASE in
-[`data/release_name_rules.sql`](data/release_name_rules.sql) and applied by:
-
-```bash
-duckdb -c ".read data/release_name_rules.sql"
-```
-
-The script reads `output/master_cards.csv.bak` (a snapshot of the pre-rollup
-CSV), writes `output/master_cards.csv` with the 14th column appended, and
-emits `output/release_lookup.csv` (a deduped `set_full_name → release_name`
-table) for auditing.
+The mapping is a CASE in [`data/release_name_rules.sql`](data/release_name_rules.sql).
 
 ### Rules at a glance
 
 | brand | strategy |
 |---|---|
 | **Brixton** | Parse `release_name` from the prefix form `YYYY <Release> - <Subset>`. Bare-form rows from the master xlsx (no `YYYY ... - ` prefix) match a leading-substring rule (`Brixton Disc Golf%` → `Brixton Disc Golf`, etc). `Brixton Disc Golf Set` (2023) normalizes to `Brixton Disc Golf` so the flagship line consolidates with 2022. |
-| **DGPT** | All "Disc Golf Pro Tour ..." rows roll up to a single `Disc Golf Pro Tour` release — the per-year split comes from the `year` column. So 2024's Hero Series + Signature Series + Relic Series + Champions Series + ... all collapse into one 2024 browse entry. |
-| **Leaf** | ~18 hand-mapped product lines (`Leaf Legends of Sport`, `Leaf Q`, `Leaf Metal Sports Heroes`, `Leaf Vibrance`, etc). Specific products are matched before generic prefixes (e.g. `Leaf Metal Sports Heroes` before `Leaf Metal`). Cross-year products like Leaf Metal Sports Heroes (2017 + 2018) share one release_name and show up as separate per-year browse entries. |
+| **DGPT** | All "Disc Golf Pro Tour ..." rows roll up to a single `Disc Golf Pro Tour` release — the per-year split comes from the `year` column. So 2024's Hero Series + Signature Series + Relic Series + Champions Series + ... all collapse into one 2024 entry. |
+| **Leaf** | 17 hand-mapped product lines (`Leaf Legends of Sport`, `Leaf Q`, `Leaf Metal Sports Heroes`, `Leaf Vibrance`, etc). Specific products are matched before generic prefixes (e.g. `Leaf Metal Sports Heroes` before `Leaf Metal`). Cross-year products like Leaf Metal Sports Heroes (2017 + 2018) share one release_name and show up as separate per-year entries. |
 | **Topps** | Almost everything is `Topps Allen and Ginter` (incl. typos `Giner`, `Allen & Ginter`, and `Topps Vault`). Plus `Disney Collect by Topps`. |
 | **Sockibomb/Rebel** | Each Rebel product is player-specific — rolled up by featured player (`Rebel - Ricky Wysocki`, `Rebel - Garrett Gurthie`, `Rebel - Natalie Ryan`, `Rebel - Brian Schweberger`). |
 | **Pro Set** | Two lines: `Pro Set Sports` (2021) and `Pro Set Pure` (2023, both `Pure 1989` and `Pure Triography` parallels). |
@@ -147,42 +133,10 @@ WHERE release_name = set_full_name AND brand NOT IN
   ('DGPT','Pop Century','Sportkings','PDGA','Texas States','Star DISCards');
 ```
 
-### Refreshing the mobile app DB after a rollup change
-
-After editing `data/release_name_rules.sql` and regenerating `master_cards.csv`:
-
-```bash
-cd C:/Users/justd/dev/brixton-tracker
-npm run build-db          # rebuilds the SQLite DB from the new CSV
-# then restart Metro (Ctrl+C the dev server, re-run `npm start --reset-cache`)
-```
-
-The mobile app's Browse query currently groups by `(year, set_full_name)`;
-swap it to `GROUP BY year, release_name` to pick up the consolidation.
-
-## Useful filters
-
-```bash
-# How many cards of a specific brand?
-awk -F',' 'NR>1 && $2=="Brixton"' output/master_cards.csv | wc -l
-
-# Every card featuring Paul McBeth across the entire universe:
-grep -i ',Paul McBeth,' output/master_cards.csv | wc -l    # 360+
-
-# Just the 2025 Brixton DGPT Base parallels of subject #151 (Paige Pierce):
-grep ',2025-brixton-dgpt::base::151::' output/master_cards.csv
-
-# All cards from a specific set:
-awk -F',' '$3=="2025 Brixton DGPT - Base"' output/master_cards.csv
-
-# All multi-player cards (pairs/trios/quads):
-awk -F',' '$8=="TRUE"' output/master_cards.csv | wc -l
-```
-
 ## Brixton sets covered (11 total)
 
 Sourced from `data/brixton_sets_db.js`. `dataStatus`:
-- `complete` = subset names, subject counts, parallels, AND every subject's name
+- `complete` = subset names, subject counts, parallels, AND subject names
 - `partial` = subset/parallel structure known, subject names live in `sources/master_cards_by_set.csv`
 
 | Year | Set | Subsets | Subjects | Parallels | dataStatus | Source |
@@ -197,7 +151,7 @@ Sourced from `data/brixton_sets_db.js`. `dataStatus`:
 | 2025 | Brixton DGPT | 21 | 1,138 | 32 | complete | setography images |
 | 2025 | Tour Series – Parallel Universe | 1 | 184 | 17 | complete | setography images |
 | 2025 | Titanium Box Set | 19 | 808 | 28 | complete | setography images |
-| 2026 | DGPT Slabs | 1 | 41 | 1 | complete | setography page (subjects not published) |
+| 2026 | DGPT Slabs | 1 | 41 | 1 | complete | setography page |
 
 ## Known typos & corrections
 
@@ -232,66 +186,64 @@ Surfaced during transcription, captured in the data files' inline notes.
 - 2025 Titanium Iconix #4: "Gavin Babocock" (extra `o`)
 - 2025 Parallel Universe #69: "Gavin Philips" (one `l`)
 
-## Regenerating outputs
+## Making the PDFs
 
-The generators in `data/` use Chrome headless, since the system doesn't have Python or Node.
-
-> **OneDrive caveat:** Chrome can't write PDFs directly into a synced OneDrive folder
-> (intermittent file locks). Always write to `%TEMP%` first, then `cp` back.
-
-### Subset checklist PDF (self-contained, no async data)
-
-`checklist.html` and `player_checklist.html` load `data.js` synchronously via `<script>` tags,
-so they don't need any extra flags:
+The generators in `data/` are plain web pages, printed with headless Chrome. From the repo root
+(use your own path to Chrome, such as `google-chrome` on Linux):
 
 ```bash
-"/c/Program Files/Google/Chrome/Application/chrome.exe" \
-  --headless=new --disable-gpu --no-pdf-header-footer \
-  --print-to-pdf="$TEMP/out.pdf" \
-  "file:///C:/Users/justd/OneDrive/Documents/Ultiworld/disc-golf-cards/data/checklist.html"
-cp "$TEMP/out.pdf" output/2025_brixton_dgpt_checklist.pdf
+CHROME="/c/Program Files/Google/Chrome/Application/chrome.exe"   # Git Bash on Windows
+ROOT="$(pwd -W 2>/dev/null || pwd)"
+
+# the 2025 Brixton DGPT checklist, by subset (player_checklist.html is the by-player one)
+"$CHROME" --headless=new --disable-gpu --no-pdf-header-footer \
+  --print-to-pdf="$ROOT/output/2025_brixton_dgpt_checklist.pdf" \
+  "file:///${ROOT#/}/data/checklist.html"
+
+# one player's collection
+"$CHROME" --headless=new --disable-gpu --no-pdf-header-footer \
+  --allow-file-access-from-files --virtual-time-budget=15000 \
+  --print-to-pdf="$ROOT/output/silva_saarinen_collection.pdf" \
+  "file:///${ROOT#/}/data/player_card_checklist.html"
 ```
 
-### Player card collection PDF (`<player>_collection.pdf`)
+To choose the player, edit `TARGET_PLAYER` in `data/player_card_checklist.html`. It has to match
+`player_name` in the master list exactly.
 
-`player_card_checklist.html` **fetches `../output/master_cards.csv` asynchronously**, so
-two extra Chrome flags are required or you'll get a ~1 KB blank PDF:
+The player page fetches the master list while it loads, so it needs two extra flags or you'll get a blank PDF:
 
 | Flag | Why |
 |---|---|
 | `--allow-file-access-from-files` | Lets a `file://` HTML page `fetch()` a sibling `file://` CSV (Chrome blocks this by default) |
 | `--virtual-time-budget=15000` | Gives the page 15s of virtual time to load the CSV, filter, and render before Chrome captures the print |
 
-Workflow:
+If the PDF comes out blank, either the name doesn't match or one of those flags is missing.
 
-1. Edit `data/player_card_checklist.html`, line ~67:
-   ```js
-   const TARGET_PLAYER = "Silva Saarinen";   // exact match against master_cards.csv player_name
-   ```
-2. Run:
-   ```bash
-   "/c/Program Files/Google/Chrome/Application/chrome.exe" \
-     --headless=new --disable-gpu --no-pdf-header-footer \
-     --allow-file-access-from-files \
-     --virtual-time-budget=15000 \
-     --print-to-pdf="$TEMP/player.pdf" \
-     "file:///C:/Users/justd/OneDrive/Documents/Ultiworld/disc-golf-cards/data/player_card_checklist.html"
-   cp "$TEMP/player.pdf" output/silva_saarinen_collection.pdf
-   ```
-3. **Sanity check the file size.** A successful PDF is ~150–400 KB. Anything under
-   ~50 KB means the CSV didn't load — either the target name doesn't match, or you
-   forgot one of the two flags above. Bump `--virtual-time-budget` to `30000` if
-   the CSV ever grows past ~5 MB.
+If the folder is synced by OneDrive, Chrome can fail to write there (intermittent file locks). Write to a temp
+folder and copy the PDF over.
 
-### CSVs (`brixton_sets.csv`, `brixton_cards.csv`, `master_cards.csv`)
-These are generated by ad-hoc HTML scripts that load the JS data files via Chrome headless and serialize to CSV with base64 round-tripping. The scripts get deleted after each run; recreate them as needed using the patterns in this README's history (or ask Claude to regenerate them).
+## What isn't included
 
-## Notable gaps / future work
+**The scripts that built the CSVs.** `brixton_sets.csv`, `brixton_cards.csv` and `master_cards.csv` came from
+ad-hoc HTML scripts that were deleted after each run, so the CSVs can't be rebuilt from this repo. Two later steps
+are here as a record, but neither runs from a clone as it is:
 
-1. **2026 DGPT Slabs subjects** — the page links a 25-page cross-product ledger PDF rather than a clean 41-name list. The 41-player base subset is currently in the DB with placeholder subject names. Transcribing the actual 41 players requires either Brixton publishing them or extracting from the ledger.
+- `data/release_name_rules.sql` reads `output/master_cards.csv.bak`, a snapshot that isn't in the repo. It also
+  writes the file without the `pack_odds` column, which was added afterwards.
+- The two scripts in `scripts/` point at a folder on my own machine.
 
-2. **2022/2024 Brixton Tour Series, 2022 Brixton Disc Golf, 2023 Brixton Discards, 2024 Champions Series** — these have full subject data in `sources/master_cards_by_set.csv` but aren't broken out into `all_sets_data.js` for the structured generators. The master CSV does include them.
+## Notable gaps
 
-3. **2025+ entries in master xlsx** — the user-provided master CHECKLIST is dated 11-12-24, so it predates the entire 2025 Brixton release wave. To get 2025+ non-Brixton cards (i.e., 2025 DGPT-branded cards, 2025 Topps, etc.) we'd need a newer master file or scrape separate sources.
+1. **2026 DGPT Slabs:** the set catalog says 41 subjects; the card list has 40.
+2. **2022/2024 Brixton Tour Series, 2022 Brixton Disc Golf, 2023 Brixton Discards, 2024 Champions Series:**
+   these have subject data in `sources/master_cards_by_set.csv` but aren't broken out into
+   `all_sets_data.js` for the structured generators. The master list does include them.
+3. **2025 onward, other brands:** the source checklist is dated 11-12-24, so it predates the entire 2025 Brixton
+   release wave. To get 2025+ non-Brixton cards (2025 DGPT-branded cards, 2025 Topps, etc.) I'd need a newer
+   master file or separate sources.
+4. **Print runs outside Brixton:** only 922 DGPT rows have one. The source checklist doesn't seem to have a
+   print-run column.
 
-4. **Print runs from master xlsx** — currently all `print_run` values in master rows are empty. The user's xlsx doesn't seem to have a print-run column; we'd need to enrich from outside sources to get those.
+## License
+
+[MIT](LICENSE).
